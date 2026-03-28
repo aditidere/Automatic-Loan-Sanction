@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-
+import axios from 'axios'
 const Register = () => {
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
@@ -55,21 +55,26 @@ const Register = () => {
   const handleNext = () => {
     if (validateStep1()) setStep(2)
   }
-
-  const handleSubmit = (e) => {
+const handleSubmit = async (e) => {
     e.preventDefault()
     if (!validateStep2()) return
 
     setLoading(true)
-    // Save to localStorage for Apply page later
-    localStorage.setItem('registerData', JSON.stringify(formData))
-
-    setTimeout(() => {
-      setLoading(false)
+    try {
+      await axios.post('http://localhost:8080/api/auth/register', formData)
+      localStorage.setItem('registerData', JSON.stringify(formData)) // keep this for ApplyLoan page
       navigate('/login')
-    }, 1000)
+    } catch (err) {
+      setErrors({ general: err.response?.data?.message || 'Registration failed' })
+    } finally {
+      setLoading(false)
+    }
   }
-
+{errors.general && (
+  <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4">
+    <p className="text-red-400 text-sm">{errors.general}</p>
+  </div>
+)}
   return (
     <div className="min-h-screen flex">
 

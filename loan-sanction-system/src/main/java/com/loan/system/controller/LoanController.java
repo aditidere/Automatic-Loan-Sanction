@@ -1,13 +1,20 @@
 package com.loan.system.controller;
 
+import com.loan.system.config.SecurityConfig;
 import com.loan.system.dto.LoanRequestDTO;
 import com.loan.system.dto.LoanResponseDTO;
 import com.loan.system.model.*;
 import com.loan.system.repository.*;
 import com.loan.system.service.*;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import java.io.File;
+import java.io.IOException;
 @RestController
 @RequestMapping("/api/loan")
 @CrossOrigin(origins = "*")
@@ -25,6 +32,7 @@ public class LoanController {
     private final RiskScoreRepository riskScoreRepository;
     private final DecisionRepository decisionRepository;
     private final SanctionLetterRepository sanctionLetterRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public LoanController(ValidationService validationService,
                           MockCIBILService mockCIBILService,
@@ -37,7 +45,7 @@ public class LoanController {
                           LoanApplicationRepository loanApplicationRepository,
                           RiskScoreRepository riskScoreRepository,
                           DecisionRepository decisionRepository,
-                          SanctionLetterRepository sanctionLetterRepository) {
+                          SanctionLetterRepository sanctionLetterRepository, SecurityConfig securityConfig, PasswordEncoder passwordEncoder) {
         this.validationService = validationService;
         this.mockCIBILService = mockCIBILService;
         this.emiService = emiService;
@@ -50,6 +58,8 @@ public class LoanController {
         this.riskScoreRepository = riskScoreRepository;
         this.decisionRepository = decisionRepository;
         this.sanctionLetterRepository = sanctionLetterRepository;
+        this.passwordEncoder = passwordEncoder;
+
     }
 
     @PostMapping("/apply")
@@ -72,7 +82,8 @@ public class LoanController {
                     User newUser = new User();
                     newUser.setFullname(request.getFullName());
                     newUser.setEmail(request.getEmail());
-                    newUser.setPassword(request.getPassword());
+                    //newUser.setPassword(request.getPassword());
+                    newUser.setPassword(passwordEncoder.encode(request.getPassword()));
                     newUser.setPanNumber(request.getPanNumber());
                     newUser.setAadharNumber(request.getAadhaarNumber());
                     newUser.setMontlyIncome(request.getMonthlyIncome());
@@ -178,5 +189,23 @@ public class LoanController {
         response.setAiSummary(aiSummary);
 
         return ResponseEntity.ok(response);
+    }
+    @GetMapping("/download")
+    public ResponseEntity<Resource> downloadPDF(
+            @RequestParam String path) throws IOException {
+
+        File file = new File(path);
+
+        if (!file.exists()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Resource resource = new FileSystemResource(file);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"sanction_letter.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(resource);
     }
 }

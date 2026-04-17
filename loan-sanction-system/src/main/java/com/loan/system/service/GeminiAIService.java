@@ -46,11 +46,11 @@ public class GeminiAIService {
             requestBody.put("messages", List.of(
                     Map.of("role", "user", "content", prompt)
             ));
-
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set("Authorization", "Bearer " + apiKey);
-
+            headers.set("HTTP-Referer", "http://localhost:5173");  // your React frontend URL
+            headers.set("X-Title", "TrustLine Finance");
             HttpEntity<Map<String, Object>> entity =
                     new HttpEntity<>(requestBody, headers);
 

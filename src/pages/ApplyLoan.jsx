@@ -7,11 +7,28 @@ const ApplyLoan = () => {
   const [tenureMonths, setTenureMonths] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // Document upload states
+  const [panCard, setPanCard] = useState(null)
+  const [aadhaarCard, setAadhaarCard] = useState(null)
+  const [salarySlip, setSalarySlip] = useState(null)
+  const [uploadStatus, setUploadStatus] = useState('')
+
   const navigate = useNavigate()
+
+  const handleFileChange = (setter) => (e) => {
+    setter(e.target.files[0])
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+
+    // Validate files
+    if (!panCard || !aadhaarCard || !salarySlip) {
+      setError('Please upload all required documents.')
+      return
+    }
 
     // Get saved register data
     const savedData = localStorage.getItem('registerData')
@@ -21,29 +38,49 @@ const ApplyLoan = () => {
     }
 
     const registerData = JSON.parse(savedData)
-
-    // Build final request
-    const requestData = {
-      ...registerData,
-      loanAmount: parseFloat(loanAmount),
-      tenureMonths: parseInt(tenureMonths),
-    }
-
     setLoading(true)
+
     try {
+      // Step 1: Upload documents
+      setUploadStatus('Uploading documents...')
+      const formData = new FormData()
+      formData.append('panCard', panCard)
+      formData.append('aadhaarCard', aadhaarCard)
+      formData.append('salarySlip', salarySlip)
+      formData.append('panNumber', registerData.panNumber)
+
+      await axios.post(
+        'http://localhost:8080/api/documents/upload',
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+      )
+
+      // Step 2: Submit loan application
+      setUploadStatus('Processing application...')
+      const requestData = {
+        ...registerData,
+        loanAmount: parseFloat(loanAmount),
+        tenureMonths: parseInt(tenureMonths),
+      }
+
       const response = await axios.post(
         'http://localhost:8080/api/loan/apply',
         requestData
       )
-      // Save result and go to result page
+
       localStorage.setItem('loanResult', JSON.stringify(response.data))
       navigate('/result')
+
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong. Try again.')
     } finally {
       setLoading(false)
+      setUploadStatus('')
     }
   }
+
+  // Helper to show selected file name
+  const fileName = (file) => file ? file.name : null
 
   return (
     <div className="min-h-screen bg-[#0A1628] flex items-center 
@@ -65,7 +102,7 @@ const ApplyLoan = () => {
             Loan Details
           </h1>
           <p className="text-gray-400">
-            Tell us how much you need and for how long
+            Upload your documents and tell us how much you need
           </p>
         </div>
 
@@ -81,6 +118,91 @@ const ApplyLoan = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
+
+            {/* Document Upload Section */}
+            <div>
+              <p className="text-gray-300 text-sm font-medium mb-3 block">
+                📎 Upload Documents
+              </p>
+              <div className="space-y-3">
+
+                {/* PAN Card */}
+                <div>
+                  <label className="flex items-center justify-between
+                                    bg-[#0A1628] border border-[#2A3F6F]
+                                    hover:border-[#C9A84C] rounded-xl 
+                                    px-4 py-3 cursor-pointer transition-all">
+                    <span className="text-gray-400 text-sm">
+                      {fileName(panCard) || 'PAN Card (PDF / Image)'}
+                    </span>
+                    <span className="text-[#C9A84C] text-xs font-semibold
+                                     bg-[#C9A84C]/10 px-3 py-1 rounded-full">
+                      {panCard ? '✓ Selected' : 'Choose File'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={handleFileChange(setPanCard)}
+                      className="hidden"
+                      required
+                    />
+                  </label>
+                </div>
+
+                {/* Aadhaar Card */}
+                <div>
+                  <label className="flex items-center justify-between
+                                    bg-[#0A1628] border border-[#2A3F6F]
+                                    hover:border-[#C9A84C] rounded-xl 
+                                    px-4 py-3 cursor-pointer transition-all">
+                    <span className="text-gray-400 text-sm">
+                      {fileName(aadhaarCard) || 'Aadhaar Card (PDF / Image)'}
+                    </span>
+                    <span className="text-[#C9A84C] text-xs font-semibold
+                                     bg-[#C9A84C]/10 px-3 py-1 rounded-full">
+                      {aadhaarCard ? '✓ Selected' : 'Choose File'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={handleFileChange(setAadhaarCard)}
+                      className="hidden"
+                      required
+                    />
+                  </label>
+                </div>
+
+                {/* Salary Slip */}
+                <div>
+                  <label className="flex items-center justify-between
+                                    bg-[#0A1628] border border-[#2A3F6F]
+                                    hover:border-[#C9A84C] rounded-xl 
+                                    px-4 py-3 cursor-pointer transition-all">
+                    <span className="text-gray-400 text-sm">
+                      {fileName(salarySlip) || 'Salary Slip (PDF / Image)'}
+                    </span>
+                    <span className="text-[#C9A84C] text-xs font-semibold
+                                     bg-[#C9A84C]/10 px-3 py-1 rounded-full">
+                      {salarySlip ? '✓ Selected' : 'Choose File'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={handleFileChange(setSalarySlip)}
+                      className="hidden"
+                      required
+                    />
+                  </label>
+                </div>
+
+              </div>
+              <p className="text-gray-500 text-xs mt-2">
+                Accepted formats: PDF, JPG, PNG • Max 5MB each
+              </p>
+            </div>
+
+            {/* Divider */}
+            <div className="border-t border-[#2A3F6F]"/>
 
             {/* Loan Amount */}
             <div>
@@ -161,7 +283,7 @@ const ApplyLoan = () => {
                   <span className="w-5 h-5 border-2 border-[#0A1628]
                                    border-t-transparent rounded-full 
                                    animate-spin"/>
-                  Processing Application...
+                  {uploadStatus || 'Processing...'}
                 </span>
               ) : 'Submit Application →'}
             </button>

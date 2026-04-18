@@ -70,12 +70,9 @@ const handleSubmit = async (e) => {
       setLoading(false)
     }
   }
-{errors.general && (
-  <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4">
-    <p className="text-red-400 text-sm">{errors.general}</p>
-  </div>
-)}
+
   return (
+    
     <div className="min-h-screen flex">
 
       {/* Left Panel */}
@@ -185,12 +182,20 @@ const handleSubmit = async (e) => {
 
       </div>
 
-      {/* Right Panel */}
-      <div className="flex-1 flex items-center justify-center 
-                      bg-[#0A1628] p-8">
-        <div className="w-full max-w-md">
+{/* Right Panel */}
+<div className="flex-1 flex items-center justify-center 
+                bg-[#0A1628] p-8">
+  <div className="w-full max-w-md">
 
-          {/* Progress Bar */}
+    {/* ADD THIS HERE: */}
+    {errors.general && (
+      <div className="bg-red-500/10 border border-red-500/20 
+                      rounded-xl p-4 mb-6">
+        <p className="text-red-400 text-sm">{errors.general}</p>
+      </div>
+    )}
+
+    {/* Progress Bar */}
           <div className="mb-8">
             <div className="flex justify-between items-center mb-2">
               <span className="text-gray-400 text-sm">

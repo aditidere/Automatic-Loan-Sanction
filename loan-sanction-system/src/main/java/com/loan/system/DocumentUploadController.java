@@ -14,10 +14,8 @@ import java.util.Map;
 @RequestMapping("/api/documents")
 @CrossOrigin(origins = "*")
 public class DocumentUploadController {
-
     private static final String UPLOAD_DIR =
-            "src/main/resources/uploads/";
-
+            System.getProperty("user.dir") + "/src/main/resources/uploads/";
     @PostMapping("/upload")
     public ResponseEntity<Map<String, String>> uploadDocuments(
             @RequestParam("panCard") MultipartFile panCard,
@@ -29,7 +27,7 @@ public class DocumentUploadController {
 
         try {
             // Create directory if it doesn't exist
-            Files.createDirectories(Paths.get(UPLOAD_DIR + panNumber));
+           // Files.createDirectories(Paths.get(UPLOAD_DIR + panNumber));
 
             // Save each file
             saveFile(panCard, UPLOAD_DIR + panNumber + "/pan_" + panCard.getOriginalFilename());
@@ -50,6 +48,7 @@ public class DocumentUploadController {
 
     private void saveFile(MultipartFile file, String path) throws IOException {
         File dest = new File(path);
-        file.transferTo(dest);
+        dest.getParentFile().mkdirs(); // ensures directory exists
+        file.getInputStream().transferTo(new java.io.FileOutputStream(dest));
     }
 }

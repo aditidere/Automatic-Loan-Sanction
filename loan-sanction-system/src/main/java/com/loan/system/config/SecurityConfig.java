@@ -39,6 +39,7 @@ public class SecurityConfig {
                                 "/api/chat/**",
                                 "/api/documents/**"
                         ).permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 );
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

@@ -8,4 +8,5 @@ public class AuthResponseDTO {
     private String email;
     private String fullName;
     private String message;
+    private String role;
 }

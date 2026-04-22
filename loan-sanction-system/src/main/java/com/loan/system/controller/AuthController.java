@@ -6,6 +6,7 @@ import com.loan.system.dto.LoanRequestDTO;
 import com.loan.system.model.User;
 import com.loan.system.repository.UserRepository;
 import com.loan.system.service.JwtService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +34,6 @@ public class AuthController {
 
         AuthResponseDTO response = new AuthResponseDTO();
 
-        // Step 1: Find user by email
         User user = userRepository.findByEmail(request.getEmail())
                 .orElse(null);
 
@@ -42,36 +42,35 @@ public class AuthController {
             return ResponseEntity.badRequest().body(response);
         }
 
-        // Step 2: Check password
         if (!passwordEncoder.matches(
                 request.getPassword(), user.getPassword())) {
             response.setMessage("Invalid password");
             return ResponseEntity.badRequest().body(response);
         }
 
-        // Step 3: Generate token
-        String token = jwtService.generateToken(user.getEmail());
-
+        String token = jwtService.generateToken(user.getEmail(), user.getRole());
         response.setToken(token);
         response.setEmail(user.getEmail());
         response.setFullName(user.getFullname());
         response.setMessage("Login successful");
+        response.setRole(user.getRole());
 
         return ResponseEntity.ok(response);
     }
+
     @PostMapping("/register")
     public ResponseEntity<AuthResponseDTO> register(
             @RequestBody LoanRequestDTO request) {
 
         AuthResponseDTO response = new AuthResponseDTO();
 
-        // Check if email already exists
+        // Check email
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             response.setMessage("Email already registered");
             return ResponseEntity.badRequest().body(response);
         }
 
-        // Create and save user
+        // Create user
         User user = new User();
         user.setFullname(request.getFullName());
         user.setEmail(request.getEmail());
@@ -80,7 +79,16 @@ public class AuthController {
         user.setAadharNumber(request.getAadhaarNumber());
         user.setMontlyIncome(request.getMonthlyIncome());
         user.setIncomeSource(request.getIncomeSource());
-        userRepository.save(user);
+
+        // Save with duplicate check
+        try {
+            userRepository.save(user);
+        } catch (DataIntegrityViolationException e) {
+            response.setMessage(
+                    "PAN or Aadhaar already registered. " +
+                            "Please use different credentials or login.");
+            return ResponseEntity.status(409).body(response);
+        }
 
         response.setMessage("Registration successful");
         return ResponseEntity.ok(response);
